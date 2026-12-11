@@ -33,6 +33,15 @@ export async function rateLimit(
   const now       = Date.now()
   const resetAt   = now + windowMs
 
+  // Local previews often run without Upstash configured. Production still
+  // fails closed (the Redis call below throws) so limits are never silently skipped.
+  if (
+    process.env.NODE_ENV !== 'production' &&
+    (!process.env.KV_REST_API_URL || !process.env.KV_REST_API_TOKEN)
+  ) {
+    return { success: true, remaining: limit, resetAt }
+  }
+
   // INCR is atomic — safe across all concurrent instances
   const count = await redis.incr(redisKey)
 
