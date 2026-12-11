@@ -1,6 +1,14 @@
 import { Resend } from 'resend'
 
-const resend = new Resend(process.env.RESEND_API_KEY)
+// Created on first send so a missing RESEND_API_KEY only fails email delivery,
+// instead of crashing every page that imports auth at module load.
+let resendClient: Resend | null = null
+const resend = {
+  get emails() {
+    resendClient ??= new Resend(process.env.RESEND_API_KEY)
+    return resendClient.emails
+  },
+}
 
 const FROM = process.env.RESEND_FROM_EMAIL ?? 'EezzyTrade <onboarding@resend.dev>'
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? ''
