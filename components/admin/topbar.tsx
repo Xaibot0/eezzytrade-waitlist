@@ -13,6 +13,7 @@ const titles: Record<string, string> = {
   '/admin/assets': 'Assets & Rates',
   '/admin/kyc': 'KYC Reviews',
   '/admin/accounts': 'Payment Accounts',
+  '/admin/signups': 'Sign-ups',
   '/admin/users': 'Users',
   '/admin/team': 'Team Management',
 }
