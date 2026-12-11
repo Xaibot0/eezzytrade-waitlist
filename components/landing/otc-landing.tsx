@@ -128,15 +128,15 @@ export function OTCLandingPage({ hasNotice = false }: { hasNotice?: boolean }) {
 
             {/* CTA buttons — rectangular, exactly like reference */}
             <div className="flex flex-wrap gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setAccessOpen(true)}
-                aria-haspopup="dialog"
+              <a
+                href="https://wa.me/233540763855"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="inline-flex items-center h-12 px-8 text-sm font-semibold text-[#0d0d0d] bg-[#F5A623] hover:bg-[#e89e1a] active:scale-[0.97] transition-all duration-150"
                 style={{ letterSpacing: '0.01em' }}
               >
                 Start Trading
-              </button>
+              </a>
               <button
                 type="button"
                 onClick={() => setAccessOpen(true)}
