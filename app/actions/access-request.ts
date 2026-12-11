@@ -1,0 +1,68 @@
+'use server'
+
+import { db } from '@/lib/db'
+import { accessRequests } from '@/lib/db/schema'
+import { rateLimit } from '@/lib/rate-limit'
+import { sendAccessRequestAdminAlert } from '@/lib/email'
+import { headers } from 'next/headers'
+import { randomUUID } from 'crypto'
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const PHONE_RE = /^\+?[0-9]{7,15}$/
+
+export interface AccessRequestResult {
+  success: boolean
+  message: string
+}
+
+export async function requestPlatformAccess(input: {
+  email: unknown
+  phone: unknown
+  preferSignal: unknown
+}): Promise<AccessRequestResult> {
+  if (typeof input.email !== 'string' || typeof input.phone !== 'string') {
+    return { success: false, message: 'Please fill in your email and phone number.' }
+  }
+
+  const email = input.email.trim().toLowerCase()
+  const phone = input.phone.replace(/[\s()-]/g, '')
+  const preferSignal = input.preferSignal === true
+
+  if (email.length > 254 || !EMAIL_RE.test(email)) {
+    return { success: false, message: 'Please enter a valid email address.' }
+  }
+  if (!PHONE_RE.test(phone)) {
+    return { success: false, message: 'Please enter a valid phone number, including country code.' }
+  }
+
+  // x-vercel-forwarded-for is set by Vercel's edge and cannot be spoofed by the client.
+  const hdrs = await headers()
+  const xvff = hdrs.get('x-vercel-forwarded-for')?.trim()
+  const xff = hdrs.get('x-forwarded-for')
+  const ip = xvff ?? xff?.split(',').at(-1)?.trim() ?? 'unknown'
+  const ipCheck = await rateLimit(`access-request:${ip}`, 5, 60_000)
+  if (!ipCheck.success) {
+    return { success: false, message: 'Too many requests. Please wait a moment and try again.' }
+  }
+
+  const inserted = await db
+    .insert(accessRequests)
+    .values({ id: randomUUID(), email, phone, preferSignal })
+    .onConflictDoNothing({ target: accessRequests.email })
+    .returning({ id: accessRequests.id })
+
+  if (inserted.length === 0) {
+    return { success: true, message: "We already have your request. Our team will reach out to you shortly." }
+  }
+
+  sendAccessRequestAdminAlert({ email, phone, preferSignal }).catch((error) => {
+    console.error('Failed to send access request alert:', error)
+  })
+
+  return {
+    success: true,
+    message: preferSignal
+      ? "Request received. Our team will reach out to you on Signal shortly."
+      : "Request received. Our team will reach out to you shortly.",
+  }
+}
