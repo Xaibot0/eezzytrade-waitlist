@@ -1,4 +1,4 @@
-import { boolean, numeric, pgTable, text, timestamp } from 'drizzle-orm/pg-core'
+import { boolean, integer, numeric, pgTable, text, timestamp } from 'drizzle-orm/pg-core'
 
 // ─── Better Auth Tables ────────────────────────────────────────────────────
 export const user = pgTable('user', {
@@ -69,6 +69,13 @@ export const accessRequests = pgTable('access_requests', {
   phone: text('phone').notNull(),
   preferSignal: boolean('preferSignal').notNull().default(false),
   createdAt: timestamp('createdAt').notNull().defaultNow(),
+})
+
+// ─── Rate limit counters (fallback when Upstash Redis isn't configured) ─────
+export const rateLimits = pgTable('rate_limits', {
+  key: text('key').primaryKey(),
+  count: integer('count').notNull().default(0),
+  expiresAt: timestamp('expiresAt', { withTimezone: true }).notNull(),
 })
 
 // ─── EezzyTrade App Tables ─────────────────────────────────────────────────

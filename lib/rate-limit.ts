@@ -1,21 +1,44 @@
 /**
- * Sliding-window rate limiter backed by Upstash Redis.
+ * Fixed-window rate limiter shared across all serverless instances.
  *
- * Uses INCR + EXPIRE to atomically count requests per key across all
- * serverless instances. Safe against multi-region deployments and
- * concurrent requests — no per-instance memory store.
+ * Uses Upstash Redis when KV_REST_API_URL / KV_REST_API_TOKEN are set,
+ * otherwise falls back to an atomic counter in the Neon `rate_limits` table.
+ * Neither path relies on per-instance memory, so limits hold across regions.
  */
 import { Redis } from '@upstash/redis'
-
-const redis = new Redis({
-  url: process.env.KV_REST_API_URL!,
-  token: process.env.KV_REST_API_TOKEN!,
-})
+import { pool } from '@/lib/db'
 
 export interface RateLimitResult {
   success: boolean
   remaining: number
   resetAt: number
+}
+
+const hasRedis = Boolean(process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN)
+
+const redis = hasRedis
+  ? new Redis({ url: process.env.KV_REST_API_URL!, token: process.env.KV_REST_API_TOKEN! })
+  : null
+
+async function incrementInRedis(key: string, windowSec: number) {
+  const count = await redis!.incr(key)
+  if (count === 1) await redis!.expire(key, windowSec)
+  return count
+}
+
+// Single upsert so concurrent requests can't race: the row lock serializes
+// increments, and an expired window resets to 1 in the same statement.
+async function incrementInPostgres(key: string, windowSec: number) {
+  const { rows } = await pool.query<{ count: number }>(
+    `INSERT INTO rate_limits ("key", "count", "expiresAt")
+     VALUES ($1, 1, now() + make_interval(secs => $2))
+     ON CONFLICT ("key") DO UPDATE SET
+       "count" = CASE WHEN rate_limits."expiresAt" <= now() THEN 1 ELSE rate_limits."count" + 1 END,
+       "expiresAt" = CASE WHEN rate_limits."expiresAt" <= now() THEN EXCLUDED."expiresAt" ELSE rate_limits."expiresAt" END
+     RETURNING "count"`,
+    [key, windowSec],
+  )
+  return rows[0].count
 }
 
 /**
@@ -29,17 +52,12 @@ export async function rateLimit(
   windowMs = 60_000,
 ): Promise<RateLimitResult> {
   const windowSec = Math.ceil(windowMs / 1000)
-  const redisKey  = `rl:${key}`
-  const now       = Date.now()
-  const resetAt   = now + windowMs
+  const storeKey = `rl:${key}`
+  const resetAt = Date.now() + windowMs
 
-  // INCR is atomic — safe across all concurrent instances
-  const count = await redis.incr(redisKey)
-
-  // Set expiry only on the first request in this window
-  if (count === 1) {
-    await redis.expire(redisKey, windowSec)
-  }
+  const count = redis
+    ? await incrementInRedis(storeKey, windowSec)
+    : await incrementInPostgres(storeKey, windowSec)
 
   if (count > limit) {
     return { success: false, remaining: 0, resetAt }

@@ -15,6 +15,7 @@ const allNav = [
   { href: '/admin/conversions', label: 'Conversions',       icon: ConvertIcon,  roles: ['admin', 'super_admin', 'payments_admin'] },
   { href: '/admin/assets',      label: 'Assets & Rates',    icon: CoinsIcon,    roles: ['admin', 'super_admin', 'payments_admin'] },
   { href: '/admin/accounts',    label: 'Accounts',          icon: BankIcon,     roles: ['admin', 'super_admin', 'payments_admin'] },
+  { href: '/admin/signups',     label: 'Sign-ups',          icon: UsersIcon,    roles: ['admin', 'super_admin'] },
   { href: '/admin/users',       label: 'Users',             icon: UsersIcon,    roles: ['admin', 'super_admin'] },
   { href: '/admin/kyc',         label: 'KYC',               icon: IdentityIcon, roles: ['kyc_validator', 'admin', 'super_admin'] },
   { href: '/admin/reconciliation', label: 'Reconciliation', icon: ScaleIcon,    roles: ['reconciliation_admin', 'admin', 'super_admin', 'payments_admin'] },
