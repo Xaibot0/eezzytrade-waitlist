@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { AccessRequestModal } from './access-request-modal'
+import { StartTradingModal } from './start-trading-modal'
 
 const NAV_LINKS = [
   { label: 'Home', href: '/' },
@@ -17,6 +18,7 @@ const NAV_LINKS = [
 export function OTCLandingPage({ hasNotice = false }: { hasNotice?: boolean }) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [accessOpen, setAccessOpen] = useState(false)
+  const [tradeOpen, setTradeOpen] = useState(false)
 
   useEffect(() => {
     document.body.style.overflow = mobileOpen ? 'hidden' : ''
@@ -128,15 +130,15 @@ export function OTCLandingPage({ hasNotice = false }: { hasNotice?: boolean }) {
 
             {/* CTA buttons — rectangular, exactly like reference */}
             <div className="flex flex-wrap gap-3 pt-2">
-              <a
-                href="https://wa.me/233540763855"
-                target="_blank"
-                rel="noopener noreferrer"
+              <button
+                type="button"
+                onClick={() => setTradeOpen(true)}
+                aria-haspopup="dialog"
                 className="inline-flex items-center h-12 px-8 text-sm font-semibold text-[#0d0d0d] bg-[#F5A623] hover:bg-[#e89e1a] active:scale-[0.97] transition-all duration-150"
                 style={{ letterSpacing: '0.01em' }}
               >
                 Start Trading
-              </a>
+              </button>
               <button
                 type="button"
                 onClick={() => setAccessOpen(true)}
@@ -148,6 +150,7 @@ export function OTCLandingPage({ hasNotice = false }: { hasNotice?: boolean }) {
               </button>
             </div>
             <AccessRequestModal open={accessOpen} onClose={() => setAccessOpen(false)} />
+            <StartTradingModal open={tradeOpen} onClose={() => setTradeOpen(false)} />
 
           </div>
 
