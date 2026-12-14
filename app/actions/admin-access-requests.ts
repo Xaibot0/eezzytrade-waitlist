@@ -13,6 +13,7 @@ export async function getAccessRequests() {
       email: accessRequests.email,
       phone: accessRequests.phone,
       preferSignal: accessRequests.preferSignal,
+      source: accessRequests.source,
       createdAt: accessRequests.createdAt,
     })
     .from(accessRequests)

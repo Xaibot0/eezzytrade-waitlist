@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react'
 import { requestPlatformAccess } from '@/app/actions/access-request'
+import { LEAD_SOURCES, type LeadSource } from '@/lib/lead-sources'
 
 const WHATSAPP_NUMBER = '233553646568'
 const MIN_F2F_USDT = 5000
@@ -11,10 +12,10 @@ const QUICK_AMOUNTS = [5000, 10000, 50000, 100000]
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const PHONE_RE = /^\+?[0-9]{7,15}$/
 
-type QuestionStep = 'name' | 'amount' | 'email' | 'phone'
+type QuestionStep = 'name' | 'amount' | 'email' | 'phone' | 'source'
 type Step = QuestionStep | 'too-small' | 'redirecting'
 
-const QUESTION_ORDER: QuestionStep[] = ['name', 'amount', 'email', 'phone']
+const QUESTION_ORDER: QuestionStep[] = ['name', 'amount', 'email', 'phone', 'source']
 
 interface StartTradingModalProps {
   open: boolean
@@ -66,7 +67,7 @@ export function StartTradingModal({ open, onClose }: StartTradingModalProps) {
   }, [open])
 
   useEffect(() => {
-    if (!open || !isQuestion) return
+    if (!open || !isQuestion || step === 'source') return
     const frame = window.requestAnimationFrame(() => inputRef.current?.focus())
     return () => window.cancelAnimationFrame(frame)
   }, [open, step, isQuestion])
@@ -121,11 +122,17 @@ export function StartTradingModal({ open, onClose }: StartTradingModalProps) {
       const cleanPhone = phone.replace(/[\s()-]/g, '')
       if (!PHONE_RE.test(cleanPhone)) return setError('Add your number with the country code, like +233 54 000 0000.')
       setError(null)
-      requestPlatformAccess({ email: email.trim(), phone: cleanPhone, preferSignal: false }).catch((err) => {
-        console.error('Failed to save trade lead:', err)
-      })
-      setStep('redirecting')
+      return setStep('source')
     }
+    if (step === 'source') finishLead(null)
+  }
+
+  function finishLead(source: LeadSource | null) {
+    const cleanPhone = phone.replace(/[\s()-]/g, '')
+    requestPlatformAccess({ email: email.trim(), phone: cleanPhone, preferSignal: false, source }).catch((err) => {
+      console.error('Failed to save trade lead:', err)
+    })
+    setStep('redirecting')
   }
 
   const questions: Record<QuestionStep, { eyebrow: string; title: string; hint?: string }> = {
@@ -136,13 +143,19 @@ export function StartTradingModal({ open, onClose }: StartTradingModalProps) {
       hint: 'Tap an amount or type your own.',
     },
     email: { eyebrow: 'Great, that works for F2F', title: 'Where can we email you?' },
-    phone: { eyebrow: 'Last one, promise', title: 'And your phone number?', hint: 'Include your country code.' },
+    phone: { eyebrow: 'Almost there', title: 'And your phone number?', hint: 'Include your country code.' },
+    source: {
+      eyebrow: 'Last one, and it\u2019s optional',
+      title: 'Where did you hear about us?',
+      hint: 'Tap one, or skip straight to the desk.',
+    },
   }
 
   const answeredChips = [
     questionIndex > 0 && trimmedName ? trimmedName : null,
     questionIndex > 1 && parsedAmount ? `${compactFormatter.format(parsedAmount)} USDT` : null,
     questionIndex > 2 && email ? email.trim() : null,
+    questionIndex > 3 && phone ? phone.trim() : null,
   ].filter(Boolean) as string[]
 
   const enterAnimation =
@@ -219,15 +232,40 @@ export function StartTradingModal({ open, onClose }: StartTradingModalProps) {
             <div className="flex flex-col gap-2">
               <p className={`${enterAnimation} text-sm font-medium text-[#A8741A]`}>{questions[step as QuestionStep].eyebrow}</p>
               <h2 id={titleId} className={`${enterAnimation} delay-100 text-2xl font-bold leading-tight text-balance sm:text-3xl`}>
-                <label htmlFor="trade-input">{questions[step as QuestionStep].title}</label>
+                {step === 'source' ? (
+                  questions.source.title
+                ) : (
+                  <label htmlFor="trade-input">{questions[step as QuestionStep].title}</label>
+                )}
               </h2>
               {step === 'name' && (
                 <p className={`${enterAnimation} delay-150 text-sm leading-relaxed text-[#55524B]`}>
-                  You can trade any token via our F2F desk. Four quick questions and you&apos;re through to a real person.
+                  You can trade any token via our F2F desk. A few quick questions and you&apos;re through to a real person.
                 </p>
               )}
             </div>
 
+            {step === 'source' && (
+              <div className="flex flex-col gap-3">
+                <p className="text-xs text-[#55524B]">{questions.source.hint}</p>
+                <ul className="flex flex-wrap gap-2" aria-label="Where you heard about us">
+                  {LEAD_SOURCES.map((source, index) => (
+                    <li key={source}>
+                      <button
+                        type="button"
+                        onClick={() => finishLead(source)}
+                        style={{ animationDelay: `${200 + index * 40}ms` }}
+                        className="animate-in fade-in slide-in-from-bottom-2 duration-300 fill-mode-both motion-reduce:animate-none border border-[#161616]/15 bg-[#FFFFFF] px-4 py-2 text-sm font-semibold text-[#161616] transition-all hover:-translate-y-0.5 hover:border-[#F5A623] hover:bg-[#F5A623]/10 active:scale-95"
+                      >
+                        {source}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {step !== 'source' && (
             <div className={`${enterAnimation} delay-200 flex flex-col gap-3`}>
               <div className="flex items-end gap-3 border-b-2 border-[#161616]/15 pb-2 transition-colors focus-within:border-[#F5A623]">
                 <input
@@ -302,6 +340,7 @@ export function StartTradingModal({ open, onClose }: StartTradingModalProps) {
                 </div>
               )}
             </div>
+            )}
 
             {error && (
               <p role="alert" className="animate-in fade-in slide-in-from-left-2 duration-200 motion-reduce:animate-none text-sm text-[#B42318]">
@@ -313,7 +352,7 @@ export function StartTradingModal({ open, onClose }: StartTradingModalProps) {
               type="submit"
               className={`${enterAnimation} delay-300 group mt-auto flex h-12 w-full items-center justify-center gap-2 bg-[#F5A623] text-sm font-semibold text-[#0d0d0d] transition-all hover:bg-[#e89e1a] active:scale-[0.98]`}
             >
-              {step === 'phone' ? 'Connect me to the desk' : 'Next'}
+              {step === 'source' ? 'Skip and connect me' : 'Next'}
               <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 transition-transform group-hover:translate-x-1" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M5 12h14M13 6l6 6-6 6" />
               </svg>

@@ -3,6 +3,7 @@ type AccessRequest = {
   email: string
   phone: string
   preferSignal: boolean
+  source: string | null
   createdAt: Date
 }
 
@@ -46,6 +47,9 @@ export function AccessRequestList({ requests }: { requests: AccessRequest[] }) {
             >
               {request.phone}
             </a>
+            {request.source && (
+              <p className="text-muted-foreground text-xs">Heard via {request.source}</p>
+            )}
           </div>
           <div className="flex items-center justify-between gap-3 sm:flex-col sm:items-end">
             <span
