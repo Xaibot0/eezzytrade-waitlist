@@ -119,8 +119,7 @@ export function StartTradingModal({ open, onClose }: StartTradingModalProps) {
         {step.kind === 'form' && (
           <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
             <p id={descriptionId} className="text-sm leading-relaxed text-[#55524B]">
-              Tell us who you are and how much you want to trade. F2F trades start from{' '}
-              {usdtFormatter.format(MIN_F2F_USDT)} USDT.
+              You can trade any token via our F2F desk.
             </p>
 
             <div className="flex flex-col gap-2">
@@ -143,7 +142,7 @@ export function StartTradingModal({ open, onClose }: StartTradingModalProps) {
 
             <div className="flex flex-col gap-2">
               <label htmlFor="trade-amount" className="text-sm font-medium">
-                What value are you trading?
+                What is the value of your trade in USDT?
               </label>
               <div className="flex h-12 items-stretch border border-[#161616]/20 bg-[#FFFFFF] focus-within:border-[#A8741A] focus-within:ring-2 focus-within:ring-[#F5A623]/40">
                 <input
