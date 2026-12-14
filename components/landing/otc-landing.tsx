@@ -137,7 +137,7 @@ export function OTCLandingPage({ hasNotice = false }: { hasNotice?: boolean }) {
                 className="inline-flex items-center h-12 px-8 text-sm font-semibold text-[#0d0d0d] bg-[#F5A623] hover:bg-[#e89e1a] active:scale-[0.97] transition-all duration-150"
                 style={{ letterSpacing: '0.01em' }}
               >
-                Start Trading
+                Trade Now (Instant)
               </button>
               <button
                 type="button"
@@ -146,7 +146,7 @@ export function OTCLandingPage({ hasNotice = false }: { hasNotice?: boolean }) {
                 className="inline-flex items-center h-12 px-8 text-sm font-normal text-[#161616] border border-[#161616]/30 hover:border-[#161616]/70 hover:bg-[#161616]/5 transition-all duration-150"
                 style={{ letterSpacing: '0.01em' }}
               >
-                Sign in
+                Join Eezzy
               </button>
             </div>
             <AccessRequestModal open={accessOpen} onClose={() => setAccessOpen(false)} />

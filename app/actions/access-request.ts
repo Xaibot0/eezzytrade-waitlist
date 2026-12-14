@@ -6,6 +6,7 @@ import { rateLimit } from '@/lib/rate-limit'
 import { sendAccessRequestAdminAlert } from '@/lib/email'
 import { headers } from 'next/headers'
 import { randomUUID } from 'crypto'
+import { toLeadSource } from '@/lib/lead-sources'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const PHONE_RE = /^\+?[0-9]{7,15}$/
@@ -19,6 +20,7 @@ export async function requestPlatformAccess(input: {
   email: unknown
   phone: unknown
   preferSignal: unknown
+  source?: unknown
 }): Promise<AccessRequestResult> {
   if (typeof input.email !== 'string' || typeof input.phone !== 'string') {
     return { success: false, message: 'Please fill in your email and phone number.' }
@@ -27,6 +29,7 @@ export async function requestPlatformAccess(input: {
   const email = input.email.trim().toLowerCase()
   const phone = input.phone.replace(/[\s()-]/g, '')
   const preferSignal = input.preferSignal === true
+  const source = toLeadSource(input.source)
 
   if (email.length > 254 || !EMAIL_RE.test(email)) {
     return { success: false, message: 'Please enter a valid email address.' }
@@ -47,7 +50,7 @@ export async function requestPlatformAccess(input: {
 
   const inserted = await db
     .insert(accessRequests)
-    .values({ id: randomUUID(), email, phone, preferSignal })
+    .values({ id: randomUUID(), email, phone, preferSignal, source })
     .onConflictDoNothing({ target: accessRequests.email })
     .returning({ id: accessRequests.id })
 

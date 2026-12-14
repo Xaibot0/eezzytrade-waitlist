@@ -68,6 +68,7 @@ export const accessRequests = pgTable('access_requests', {
   email: text('email').notNull().unique(),
   phone: text('phone').notNull(),
   preferSignal: boolean('preferSignal').notNull().default(false),
+  source: text('source'),
   createdAt: timestamp('createdAt').notNull().defaultNow(),
 })
 
