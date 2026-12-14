@@ -6,10 +6,10 @@ import { checkReturningLead } from '@/app/actions/returning-lead'
 import { LEAD_SOURCES, type LeadSource } from '@/lib/lead-sources'
 
 const WHATSAPP_NUMBER = '233553646568'
-const MIN_F2F_USDT = 5000
+const MIN_F2F_USDT = 50000
 const PARTNER_URL = 'https://odxchange.co'
 const REDIRECT_DELAY_MS = 2500
-const QUICK_AMOUNTS = [5000, 10000, 50000, 100000]
+const QUICK_AMOUNTS = [50000, 100000, 250000, 500000]
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const PHONE_RE = /^\+?[0-9]{7,15}$/
 
@@ -301,7 +301,7 @@ export function StartTradingModal({ open, onClose }: StartTradingModalProps) {
                     type: 'text',
                     inputMode: 'decimal' as const,
                     maxLength: 16,
-                    placeholder: '10,000',
+                    placeholder: '50,000',
                     value: amount,
                     onChange: (e: React.ChangeEvent<HTMLInputElement>) => setAmount(e.target.value.replace(/[^\d.,]/g, '')),
                   })}
