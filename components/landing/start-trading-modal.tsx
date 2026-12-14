@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react'
 import { requestPlatformAccess } from '@/app/actions/access-request'
+import { checkReturningLead } from '@/app/actions/returning-lead'
 import { LEAD_SOURCES, type LeadSource } from '@/lib/lead-sources'
 
 const WHATSAPP_NUMBER = '233553646568'
@@ -13,7 +14,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const PHONE_RE = /^\+?[0-9]{7,15}$/
 
 type QuestionStep = 'name' | 'amount' | 'email' | 'phone' | 'source'
-type Step = QuestionStep | 'too-small' | 'redirecting'
+type Step = QuestionStep | 'too-small' | 'redirecting' | 'welcome-back'
 
 const QUESTION_ORDER: QuestionStep[] = ['name', 'amount', 'email', 'phone', 'source']
 
@@ -50,6 +51,7 @@ export function StartTradingModal({ open, onClose }: StartTradingModalProps) {
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [checking, setChecking] = useState(false)
   const titleId = useId()
   const hintId = useId()
 
@@ -73,7 +75,7 @@ export function StartTradingModal({ open, onClose }: StartTradingModalProps) {
   }, [open, step, isQuestion])
 
   useEffect(() => {
-    if (step !== 'redirecting' || !whatsappUrl) return
+    if ((step !== 'redirecting' && step !== 'welcome-back') || !whatsappUrl) return
     // Embedded previews block top-level navigation, so the visible link is the fallback there.
     if (window.self !== window.top) return
     const timer = window.setTimeout(() => {
@@ -104,8 +106,22 @@ export function StartTradingModal({ open, onClose }: StartTradingModalProps) {
     setStep(parsed < MIN_F2F_USDT ? 'too-small' : 'email')
   }
 
-  function handleNext(event?: React.FormEvent<HTMLFormElement>) {
+  async function isReturning(field: 'email' | 'phone', value: string) {
+    setChecking(true)
+    try {
+      const result = await checkReturningLead({ field, value })
+      return result.known
+    } catch (err) {
+      console.error('Returning lead check failed:', err)
+      return false
+    } finally {
+      setChecking(false)
+    }
+  }
+
+  async function handleNext(event?: React.FormEvent<HTMLFormElement>) {
     event?.preventDefault()
+    if (checking) return
     if (step === 'name') {
       if (trimmedName.length < 2) return setError('What should we call you?')
       setError(null)
@@ -116,13 +132,13 @@ export function StartTradingModal({ open, onClose }: StartTradingModalProps) {
       const cleanEmail = email.trim().toLowerCase()
       if (!EMAIL_RE.test(cleanEmail)) return setError('That email doesn\u2019t look quite right.')
       setError(null)
-      return setStep('phone')
+      return setStep((await isReturning('email', cleanEmail)) ? 'welcome-back' : 'phone')
     }
     if (step === 'phone') {
       const cleanPhone = phone.replace(/[\s()-]/g, '')
       if (!PHONE_RE.test(cleanPhone)) return setError('Add your number with the country code, like +233 54 000 0000.')
       setError(null)
-      return setStep('source')
+      return setStep((await isReturning('phone', cleanPhone)) ? 'welcome-back' : 'source')
     }
     if (step === 'source') finishLead(null)
   }
@@ -174,7 +190,7 @@ export function StartTradingModal({ open, onClose }: StartTradingModalProps) {
       <div className="flex h-1 w-full gap-1 bg-[#161616]/5" aria-hidden="true">
         {QUESTION_ORDER.map((question, index) => {
           const filled =
-            step === 'redirecting' || (isQuestion && index <= questionIndex) || (step === 'too-small' && index <= 1)
+            step === 'redirecting' || step === 'welcome-back' || (isQuestion && index <= questionIndex) || (step === 'too-small' && index <= 1)
           return (
             <span
               key={question}
@@ -350,9 +366,11 @@ export function StartTradingModal({ open, onClose }: StartTradingModalProps) {
 
             <button
               type="submit"
-              className={`${enterAnimation} delay-300 group mt-auto flex h-12 w-full items-center justify-center gap-2 bg-[#F5A623] text-sm font-semibold text-[#0d0d0d] transition-all hover:bg-[#e89e1a] active:scale-[0.98]`}
+              disabled={checking}
+              aria-busy={checking || undefined}
+              className={`${enterAnimation} delay-300 group mt-auto flex h-12 w-full items-center justify-center gap-2 bg-[#F5A623] text-sm font-semibold text-[#0d0d0d] transition-all hover:bg-[#e89e1a] active:scale-[0.98] disabled:cursor-wait disabled:opacity-70`}
             >
-              {step === 'source' ? 'Skip and connect me' : 'Next'}
+              {checking ? 'Checking\u2026' : step === 'source' ? 'Skip and connect me' : 'Next'}
               <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 transition-transform group-hover:translate-x-1" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M5 12h14M13 6l6 6-6 6" />
               </svg>
@@ -391,6 +409,37 @@ export function StartTradingModal({ open, onClose }: StartTradingModalProps) {
                 Change amount
               </button>
             </div>
+          </div>
+        )}
+
+        {step === 'welcome-back' && parsedAmount !== null && (
+          <div key="welcome-back" className="flex flex-1 flex-col items-start gap-6">
+            <span className="relative flex size-14 items-center justify-center bg-[#F5A623] text-[#0d0d0d] animate-in zoom-in-50 fade-in duration-500 motion-reduce:animate-none">
+              <span className="absolute inset-0 animate-ping bg-[#F5A623]/40 motion-reduce:hidden" aria-hidden="true" />
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="relative size-7" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </span>
+            <div className="flex flex-col gap-2">
+              <p className={`${enterAnimation} delay-100 text-sm font-medium text-[#A8741A]`}>
+                Good to see you again, {firstName(trimmedName)}
+              </p>
+              <h2 id={titleId} className={`${enterAnimation} delay-150 text-2xl font-bold leading-tight text-balance sm:text-3xl`}>
+                Welcome back
+              </h2>
+            </div>
+            <p role="status" className={`${enterAnimation} delay-200 text-sm leading-relaxed text-[#55524B]`}>
+              We already have your details, so we&apos;re directing you straight to our WhatsApp to continue your{' '}
+              {usdtFormatter.format(parsedAmount)} USDT trade.
+            </p>
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`${enterAnimation} delay-300 mt-auto flex h-12 w-full items-center justify-center bg-[#161616] text-sm font-semibold text-[#FAF9F5] transition-colors hover:bg-[#2a2a2a]`}
+            >
+              Open WhatsApp now
+            </a>
           </div>
         )}
 
