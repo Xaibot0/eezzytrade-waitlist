@@ -145,7 +145,15 @@ export function StartTradingModal({ open, onClose }: StartTradingModalProps) {
 
   function finishLead(source: LeadSource | null) {
     const cleanPhone = phone.replace(/[\s()-]/g, '')
-    requestPlatformAccess({ email: email.trim(), phone: cleanPhone, preferSignal: false, source }).catch((err) => {
+    requestPlatformAccess({
+      email: email.trim(),
+      phone: cleanPhone,
+      preferSignal: false,
+      source,
+      flow: 'trade-now',
+      name: trimmedName,
+      tradeValueUsdt: parsedAmount,
+    }).catch((err) => {
       console.error('Failed to save trade lead:', err)
     })
     setStep('redirecting')
