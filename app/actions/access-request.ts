@@ -3,7 +3,7 @@
 import { db } from '@/lib/db'
 import { accessRequests } from '@/lib/db/schema'
 import { rateLimit } from '@/lib/rate-limit'
-import { sendAccessRequestAdminAlert } from '@/lib/email'
+import { sendAccessRequestAdminAlert, sendLeadConfirmationEmail, type LeadFlow } from '@/lib/email'
 import { headers } from 'next/headers'
 import { randomUUID } from 'crypto'
 import { toLeadSource } from '@/lib/lead-sources'
@@ -21,6 +21,9 @@ export async function requestPlatformAccess(input: {
   phone: unknown
   preferSignal: unknown
   source?: unknown
+  flow?: unknown
+  name?: unknown
+  tradeValueUsdt?: unknown
 }): Promise<AccessRequestResult> {
   if (typeof input.email !== 'string' || typeof input.phone !== 'string') {
     return { success: false, message: 'Please fill in your email and phone number.' }
@@ -30,6 +33,18 @@ export async function requestPlatformAccess(input: {
   const phone = input.phone.replace(/[\s()-]/g, '')
   const preferSignal = input.preferSignal === true
   const source = toLeadSource(input.source)
+  const flow: LeadFlow = input.flow === 'trade-now' ? 'trade-now' : 'join'
+  const name =
+    typeof input.name === 'string' && input.name.trim().length >= 2
+      ? input.name.trim().replace(/\s+/g, ' ').slice(0, 80)
+      : null
+  const tradeValueUsdt =
+    typeof input.tradeValueUsdt === 'number' &&
+    Number.isFinite(input.tradeValueUsdt) &&
+    input.tradeValueUsdt > 0 &&
+    input.tradeValueUsdt <= 1_000_000_000
+      ? input.tradeValueUsdt
+      : null
 
   if (email.length > 254 || !EMAIL_RE.test(email)) {
     return { success: false, message: 'Please enter a valid email address.' }
@@ -58,9 +73,13 @@ export async function requestPlatformAccess(input: {
     return { success: true, message: "We already have your request. Our team will reach out to you shortly." }
   }
 
-  sendAccessRequestAdminAlert({ email, phone, preferSignal }).catch((error) => {
-    console.error('Failed to send access request alert:', error)
-  })
+  const emailResults = await Promise.allSettled([
+    sendAccessRequestAdminAlert({ flow, email, phone, preferSignal, name, tradeValueUsdt, source }),
+    sendLeadConfirmationEmail({ flow, to: email, name, tradeValueUsdt }),
+  ])
+  for (const result of emailResults) {
+    if (result.status === 'rejected') console.error('Lead email failed:', result.reason)
+  }
 
   return {
     success: true,

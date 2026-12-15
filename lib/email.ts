@@ -998,31 +998,103 @@ export async function sendConversionStatusEmail(data: ConversionEmailData & {
   })
 }
 
-// ── Private platform access request (landing page "Sign in" modal) ───────────
-export async function sendAccessRequestAdminAlert(data: { email: string; phone: string; preferSignal: boolean }) {
-  await resend.emails.send({
-    from: FROM,
-    to: WAITLIST_NOTIFY_EMAIL,
-    subject: `New access request: ${data.email} — EezzyTrade`,
+// ── Landing page leads ("Trade Now (Instant)" and "Join Eezzy") ──────────────
+export type LeadFlow = 'trade-now' | 'join'
+
+const LEAD_NOTIFY_EMAILS = (process.env.LEAD_NOTIFY_EMAIL ?? WAITLIST_NOTIFY_EMAIL)
+  .split(',')
+  .map((address) => address.trim())
+  .filter(Boolean)
+
+const usdtFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 })
+
+// resend.emails.send() resolves with { error } instead of throwing, so surface failures explicitly.
+async function sendLeadEmail(payload: { to: string | string[]; subject: string; html: string; replyTo?: string }) {
+  if (!process.env.RESEND_API_KEY) {
+    console.warn('RESEND_API_KEY is not set, skipping lead email:', payload.subject)
+    return
+  }
+  const { error } = await resend.emails.send({ from: FROM, ...payload })
+  if (error) throw new Error(`Resend rejected "${payload.subject}": ${error.message}`)
+}
+
+function leadRow(label: string, value: string, last = false) {
+  const border = last ? '' : 'border-bottom:1px solid #f4f4f5;'
+  return `<tr>
+    <td style="padding:12px 18px;font-size:12px;font-weight:600;color:#71717a;${border}background:#fafafa;width:130px;">${label}</td>
+    <td style="padding:12px 18px;font-size:13px;color:#18181b;${border}">${value}</td>
+  </tr>`
+}
+
+export async function sendAccessRequestAdminAlert(data: {
+  flow: LeadFlow
+  email: string
+  phone: string
+  preferSignal: boolean
+  name?: string | null
+  tradeValueUsdt?: number | null
+  source?: string | null
+}) {
+  if (!LEAD_NOTIFY_EMAILS.length) return
+  const isTrade = data.flow === 'trade-now'
+  const who = data.name ? escapeHtml(data.name) : escapeHtml(data.email)
+  const value = data.tradeValueUsdt ? `${usdtFormat.format(data.tradeValueUsdt)} USDT` : null
+
+  const rows = [
+    data.name ? leadRow('Name', escapeHtml(data.name)) : '',
+    value ? leadRow('Trade value', `<strong>${value}</strong>`) : '',
+    leadRow('Email', escapeHtml(data.email)),
+    leadRow('Phone', escapeHtml(data.phone)),
+    data.source ? leadRow('Heard about us', escapeHtml(data.source)) : '',
+    leadRow('Contact via', isTrade ? 'WhatsApp (sent to the desk)' : data.preferSignal ? 'Signal (preferred)' : 'Email / phone', true),
+  ].join('')
+
+  await sendLeadEmail({
+    to: LEAD_NOTIFY_EMAILS,
+    replyTo: data.email,
+    subject: isTrade
+      ? `New F2F trade: ${data.name ?? data.email}${value ? ` — ${value}` : ''}`
+      : `New Join Eezzy request: ${data.email}`,
     html: emailLayout(`
+      <tr><td style="background:#F5A623;height:4px;font-size:0;line-height:0;">&nbsp;</td></tr>
       <tr>
         <td style="padding:40px 40px 36px;">
-          <p style="margin:0 0 8px;font-size:11px;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:#a1a1aa;">Private platform</p>
-          <h2 style="margin:0 0 20px;font-size:22px;font-weight:800;color:#18181b;">Someone asked to join EezzyTrade</h2>
-          <table cellpadding="0" cellspacing="0" width="100%" style="border:1px solid #e4e4e7;border-radius:8px;overflow:hidden;">
-            <tr>
-              <td style="padding:12px 18px;font-size:12px;font-weight:600;color:#71717a;border-bottom:1px solid #f4f4f5;background:#fafafa;width:130px;">Email</td>
-              <td style="padding:12px 18px;font-size:13px;color:#18181b;border-bottom:1px solid #f4f4f5;">${escapeHtml(data.email)}</td>
-            </tr>
-            <tr>
-              <td style="padding:12px 18px;font-size:12px;font-weight:600;color:#71717a;border-bottom:1px solid #f4f4f5;background:#fafafa;">Phone</td>
-              <td style="padding:12px 18px;font-size:13px;color:#18181b;border-bottom:1px solid #f4f4f5;">${escapeHtml(data.phone)}</td>
-            </tr>
-            <tr>
-              <td style="padding:12px 18px;font-size:12px;font-weight:600;color:#71717a;background:#fafafa;">Contact via</td>
-              <td style="padding:12px 18px;font-size:13px;color:#18181b;">${data.preferSignal ? 'Signal (preferred)' : 'Email / phone'}</td>
-            </tr>
-          </table>
+          <p style="margin:0 0 8px;font-size:11px;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:#a1a1aa;">${isTrade ? 'Trade Now (Instant)' : 'Join Eezzy'}</p>
+          <h2 style="margin:0 0 20px;font-size:22px;font-weight:800;color:#18181b;">${isTrade ? `${who} wants to trade F2F` : `${who} asked to join EezzyTrade`}</h2>
+          <table cellpadding="0" cellspacing="0" width="100%" style="border:1px solid #e4e4e7;border-radius:8px;overflow:hidden;">${rows}</table>
+          ${isTrade ? '<p style="margin:20px 0 0;font-size:13px;line-height:1.7;color:#52525b;">They were sent to the desk WhatsApp with their details pre-written. Look out for their message.</p>' : ''}
+        </td>
+      </tr>
+    `),
+  })
+}
+
+export async function sendLeadConfirmationEmail(data: {
+  flow: LeadFlow
+  to: string
+  name?: string | null
+  tradeValueUsdt?: number | null
+}) {
+  const isTrade = data.flow === 'trade-now'
+  const greeting = data.name ? `Hi ${escapeHtml(data.name)},` : 'Hi there,'
+  const value = data.tradeValueUsdt ? `${usdtFormat.format(data.tradeValueUsdt)} USDT` : null
+
+  await sendLeadEmail({
+    to: data.to,
+    subject: isTrade ? 'We have your F2F trade request — EezzyTrade' : 'We have your request to join — EezzyTrade',
+    html: emailLayout(`
+      <tr><td style="background:#F5A623;height:4px;font-size:0;line-height:0;">&nbsp;</td></tr>
+      <tr>
+        <td style="padding:40px 40px 36px;">
+          <p style="margin:0 0 8px;font-size:11px;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:#a1a1aa;">${isTrade ? 'Face2Face desk' : 'Join Eezzy'}</p>
+          <h2 style="margin:0 0 16px;font-size:24px;font-weight:800;color:#18181b;">${isTrade ? 'Your trade request is in' : 'Your request is in'}</h2>
+          <p style="margin:0 0 14px;font-size:14px;line-height:1.8;color:#52525b;">${greeting}</p>
+          <p style="margin:0 0 14px;font-size:14px;line-height:1.8;color:#52525b;">
+            ${isTrade
+              ? `Thanks for choosing EezzyTrade for your F2F trade${value ? ` of <strong style="color:#18181b;">${value}</strong>` : ''}. A member of our desk will continue with you on WhatsApp.`
+              : 'Thanks for your interest in EezzyTrade. Our team will review your request and reach out to you shortly.'}
+          </p>
+          <p style="margin:0;font-size:12px;line-height:1.7;color:#a1a1aa;">EezzyTrade staff will never ask for your passwords, codes, or private keys.</p>
         </td>
       </tr>
     `),
