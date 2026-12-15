@@ -4,14 +4,13 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { requestPlatformAccess } from '@/app/actions/access-request'
 import { checkReturningLead } from '@/app/actions/returning-lead'
 import { LEAD_SOURCES, type LeadSource } from '@/lib/lead-sources'
+import { validateEmail, validateName, validatePhone } from '@/lib/lead-validation'
 
 const WHATSAPP_NUMBER = '233553646568'
 const MIN_F2F_USDT = 50000
 const PARTNER_URL = 'https://odxchange.co'
 const REDIRECT_DELAY_MS = 2500
 const QUICK_AMOUNTS = [50000, 100000, 250000, 500000]
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const PHONE_RE = /^\+?[0-9]{7,15}$/
 
 type QuestionStep = 'name' | 'amount' | 'email' | 'phone' | 'source'
 type Step = QuestionStep | 'too-small' | 'redirecting' | 'welcome-back'
@@ -123,31 +122,31 @@ export function StartTradingModal({ open, onClose }: StartTradingModalProps) {
     event?.preventDefault()
     if (checking) return
     if (step === 'name') {
-      if (trimmedName.length < 2) return setError('What should we call you?')
+      const nameCheck = validateName(name)
+      if (!nameCheck.ok) return setError(nameCheck.message)
       setError(null)
       return setStep('amount')
     }
     if (step === 'amount') return submitAmount(amount)
     if (step === 'email') {
-      const cleanEmail = email.trim().toLowerCase()
-      if (!EMAIL_RE.test(cleanEmail)) return setError('That email doesn\u2019t look quite right.')
+      const emailCheck = validateEmail(email)
+      if (!emailCheck.ok) return setError(emailCheck.message)
       setError(null)
-      return setStep((await isReturning('email', cleanEmail)) ? 'welcome-back' : 'phone')
+      return setStep((await isReturning('email', emailCheck.value)) ? 'welcome-back' : 'phone')
     }
     if (step === 'phone') {
-      const cleanPhone = phone.replace(/[\s()-]/g, '')
-      if (!PHONE_RE.test(cleanPhone)) return setError('Add your number with the country code, like +233 54 000 0000.')
+      const phoneCheck = validatePhone(phone)
+      if (!phoneCheck.ok) return setError(phoneCheck.message)
       setError(null)
-      return setStep((await isReturning('phone', cleanPhone)) ? 'welcome-back' : 'source')
+      return setStep((await isReturning('phone', phoneCheck.value)) ? 'welcome-back' : 'source')
     }
     if (step === 'source') finishLead(null)
   }
 
   function finishLead(source: LeadSource | null) {
-    const cleanPhone = phone.replace(/[\s()-]/g, '')
     requestPlatformAccess({
-      email: email.trim(),
-      phone: cleanPhone,
+      email,
+      phone,
       preferSignal: false,
       source,
       flow: 'trade-now',
