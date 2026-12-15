@@ -7,9 +7,7 @@ import { sendAccessRequestAdminAlert, sendLeadConfirmationEmail, type LeadFlow }
 import { headers } from 'next/headers'
 import { randomUUID } from 'crypto'
 import { toLeadSource } from '@/lib/lead-sources'
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const PHONE_RE = /^\+?[0-9]{7,15}$/
+import { validateEmail, validateName, validatePhone } from '@/lib/lead-validation'
 
 export interface AccessRequestResult {
   success: boolean
@@ -29,15 +27,23 @@ export async function requestPlatformAccess(input: {
     return { success: false, message: 'Please fill in your email and phone number.' }
   }
 
-  const email = input.email.trim().toLowerCase()
-  const phone = input.phone.replace(/[\s()-]/g, '')
+  const emailCheck = validateEmail(input.email)
+  if (!emailCheck.ok) return { success: false, message: emailCheck.message }
+  const phoneCheck = validatePhone(input.phone)
+  if (!phoneCheck.ok) return { success: false, message: phoneCheck.message }
+
+  const email = emailCheck.value
+  const phone = phoneCheck.value
   const preferSignal = input.preferSignal === true
   const source = toLeadSource(input.source)
   const flow: LeadFlow = input.flow === 'trade-now' ? 'trade-now' : 'join'
-  const name =
-    typeof input.name === 'string' && input.name.trim().length >= 2
-      ? input.name.trim().replace(/\s+/g, ' ').slice(0, 80)
-      : null
+
+  let name: string | null = null
+  if (flow === 'trade-now' || (typeof input.name === 'string' && input.name.trim())) {
+    const nameCheck = validateName(typeof input.name === 'string' ? input.name : '')
+    if (!nameCheck.ok) return { success: false, message: nameCheck.message }
+    name = nameCheck.value
+  }
   const tradeValueUsdt =
     typeof input.tradeValueUsdt === 'number' &&
     Number.isFinite(input.tradeValueUsdt) &&
@@ -45,13 +51,6 @@ export async function requestPlatformAccess(input: {
     input.tradeValueUsdt <= 1_000_000_000
       ? input.tradeValueUsdt
       : null
-
-  if (email.length > 254 || !EMAIL_RE.test(email)) {
-    return { success: false, message: 'Please enter a valid email address.' }
-  }
-  if (!PHONE_RE.test(phone)) {
-    return { success: false, message: 'Please enter a valid phone number, including country code.' }
-  }
 
   // x-vercel-forwarded-for is set by Vercel's edge and cannot be spoofed by the client.
   const hdrs = await headers()

@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, useTransition } from 'react'
 import { requestPlatformAccess } from '@/app/actions/access-request'
+import { validateEmail, validatePhone } from '@/lib/lead-validation'
 
 interface AccessRequestModalProps {
   open: boolean
@@ -32,6 +33,10 @@ export function AccessRequestModal({ open, onClose }: AccessRequestModalProps) {
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
+    const emailCheck = validateEmail(String(formData.get('email') ?? ''))
+    if (!emailCheck.ok) return setError(emailCheck.message)
+    const phoneCheck = validatePhone(String(formData.get('phone') ?? ''))
+    if (!phoneCheck.ok) return setError(phoneCheck.message)
     setError(null)
 
     startTransition(async () => {
