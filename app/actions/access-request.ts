@@ -62,9 +62,10 @@ export async function requestPlatformAccess(input: {
     return { success: false, message: 'Too many requests. Please wait a moment and try again.' }
   }
 
+  const accessId = randomUUID()
   const inserted = await db
     .insert(accessRequests)
-    .values({ id: randomUUID(), email, phone, preferSignal, source })
+    .values({ id: accessId, email, phone, preferSignal, source })
     .onConflictDoNothing({ target: accessRequests.email })
     .returning({ id: accessRequests.id })
 
@@ -73,8 +74,8 @@ export async function requestPlatformAccess(input: {
   }
 
   const emailResults = await Promise.allSettled([
-    sendAccessRequestAdminAlert({ flow, email, phone, preferSignal, name, tradeValueUsdt, source }),
-    sendLeadConfirmationEmail({ flow, to: email, name, tradeValueUsdt }),
+    sendAccessRequestAdminAlert({ accessId, flow, email, phone, preferSignal, name, tradeValueUsdt, source }),
+    sendLeadConfirmationEmail({ accessId, flow, to: email, name, tradeValueUsdt }),
   ])
   for (const result of emailResults) {
     if (result.status === 'rejected') console.error('Lead email failed:', result.reason)

@@ -1,4 +1,5 @@
 import { LegalLayout } from '@/components/landing/legal-layout'
+import { JoinEezzyButton } from '@/components/landing/join-eezzy-provider'
 import Link from 'next/link'
 
 export const metadata = {
@@ -143,15 +144,12 @@ export default function BlockchairPage() {
             <p className="text-white font-semibold">Ready to trade?</p>
             <p className="text-muted-foreground text-sm">Place a buy or sell order on EezzyTrade and verify every transaction with Blockchair.</p>
           </div>
-          <Link
-            href="/sign-up"
-            className="shrink-0 inline-flex items-center gap-2 h-11 px-7 text-sm font-bold text-[#080808] bg-[#F5A623] rounded-full hover:bg-[#e89e1a] transition-colors"
-          >
-            Get started
+          <JoinEezzyButton className="shrink-0 inline-flex items-center gap-2 h-11 px-7 text-sm font-bold text-[#080808] bg-[#F5A623] rounded-full hover:bg-[#e89e1a] transition-colors">
+            Join Eezzy
             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
             </svg>
-          </Link>
+          </JoinEezzyButton>
         </div>
 
       </article>

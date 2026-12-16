@@ -1026,7 +1026,12 @@ function leadRow(label: string, value: string, last = false) {
   </tr>`
 }
 
+function accessIdCode(accessId: string) {
+  return `<code style="font-family:'Courier New',Courier,monospace;font-size:13px;font-weight:700;color:#18181b;word-break:break-all;">${escapeHtml(accessId)}</code>`
+}
+
 export async function sendAccessRequestAdminAlert(data: {
+  accessId: string
   flow: LeadFlow
   email: string
   phone: string
@@ -1041,6 +1046,7 @@ export async function sendAccessRequestAdminAlert(data: {
   const value = data.tradeValueUsdt ? `${usdtFormat.format(data.tradeValueUsdt)} USDT` : null
 
   const rows = [
+    leadRow('Access ID', accessIdCode(data.accessId)),
     data.name ? leadRow('Name', escapeHtml(data.name)) : '',
     value ? leadRow('Trade value', `<strong>${value}</strong>`) : '',
     leadRow('Email', escapeHtml(data.email)),
@@ -1053,8 +1059,8 @@ export async function sendAccessRequestAdminAlert(data: {
     to: LEAD_NOTIFY_EMAILS,
     replyTo: data.email,
     subject: isTrade
-      ? `New F2F trade: ${data.name ?? data.email}${value ? ` — ${value}` : ''}`
-      : `New Join Eezzy request: ${data.email}`,
+      ? `New F2F trade: ${data.name ?? data.email}${value ? ` — ${value}` : ''} [${data.accessId.slice(0, 8)}]`
+      : `New Join Eezzy request: ${data.email} [${data.accessId.slice(0, 8)}]`,
     html: emailLayout(`
       <tr><td style="background:#F5A623;height:4px;font-size:0;line-height:0;">&nbsp;</td></tr>
       <tr>
@@ -1070,6 +1076,7 @@ export async function sendAccessRequestAdminAlert(data: {
 }
 
 export async function sendLeadConfirmationEmail(data: {
+  accessId: string
   flow: LeadFlow
   to: string
   name?: string | null
@@ -1094,6 +1101,11 @@ export async function sendLeadConfirmationEmail(data: {
               ? `Thanks for choosing EezzyTrade for your F2F trade${value ? ` of <strong style="color:#18181b;">${value}</strong>` : ''}. A member of our desk will continue with you on WhatsApp.`
               : 'Thanks for your interest in EezzyTrade. Our team will review your request and reach out to you shortly.'}
           </p>
+          <div style="margin:0 0 20px;padding:16px 18px;background:#fafafa;border:1px solid #e4e4e7;border-radius:8px;">
+            <p style="margin:0 0 6px;font-size:11px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:#a1a1aa;">Your unique Access ID</p>
+            <p style="margin:0 0 8px;">${accessIdCode(data.accessId)}</p>
+            <p style="margin:0;font-size:12px;line-height:1.7;color:#71717a;">Keep this safe. You will need it to sign in, and you can quote it to our team so we can find your request quickly.</p>
+          </div>
           <p style="margin:0;font-size:12px;line-height:1.7;color:#a1a1aa;">EezzyTrade staff will never ask for your passwords, codes, or private keys.</p>
         </td>
       </tr>

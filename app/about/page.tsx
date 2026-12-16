@@ -1,4 +1,5 @@
 import { LegalLayout } from '@/components/landing/legal-layout'
+import { JoinEezzyButton } from '@/components/landing/join-eezzy-provider'
 import Link from 'next/link'
 
 export const metadata = {
@@ -51,15 +52,12 @@ export default function AboutPage() {
           <p className="text-muted-foreground text-base sm:text-lg leading-relaxed max-w-lg mb-8">
             We have the liquidity you need. Ghana&apos;s premier OTC desk — fast settlement, live rates, and a team that understands the African market.
           </p>
-          <Link
-            href="/sign-up"
-            className="inline-flex items-center gap-2 h-11 px-7 text-sm font-bold text-[#080808] bg-[#F5A623] rounded-full hover:bg-[#e89e1a] transition-colors shadow-lg shadow-[#F5A623]/15"
-          >
-            Start trading
+          <JoinEezzyButton className="inline-flex items-center gap-2 h-11 px-7 text-sm font-bold text-[#080808] bg-[#F5A623] rounded-full hover:bg-[#e89e1a] transition-colors shadow-lg shadow-[#F5A623]/15">
+            Join Eezzy
             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
             </svg>
-          </Link>
+          </JoinEezzyButton>
         </div>
 
         {/* ── RULE ── */}
