@@ -3,6 +3,7 @@ import { Geist } from 'next/font/google'
 import './globals.css'
 import { Preloader } from '@/components/preloader'
 import { ThemeProvider } from '@/components/theme-provider'
+import { JoinEezzyProvider } from '@/components/landing/join-eezzy-provider'
 
 const appSans = Geist({
   subsets: ['latin'],
@@ -51,7 +52,7 @@ export default function RootLayout({
       <body className="antialiased font-mono bg-background text-foreground">
         <ThemeProvider>
           <Preloader />
-          {children}
+          <JoinEezzyProvider>{children}</JoinEezzyProvider>
         </ThemeProvider>
       </body>
     </html>

@@ -4,7 +4,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { AccessRequestModal } from './access-request-modal'
+import { useJoinEezzy } from './join-eezzy-provider'
 import { StartTradingModal } from './start-trading-modal'
 
 const NAV_LINKS = [
@@ -17,7 +17,7 @@ const NAV_LINKS = [
 
 export function OTCLandingPage({ hasNotice = false }: { hasNotice?: boolean }) {
   const [mobileOpen, setMobileOpen] = useState(false)
-  const [accessOpen, setAccessOpen] = useState(false)
+  const { openJoinModal } = useJoinEezzy()
   const [tradeOpen, setTradeOpen] = useState(false)
 
   useEffect(() => {
@@ -141,7 +141,7 @@ export function OTCLandingPage({ hasNotice = false }: { hasNotice?: boolean }) {
               </button>
               <button
                 type="button"
-                onClick={() => setAccessOpen(true)}
+                onClick={openJoinModal}
                 aria-haspopup="dialog"
                 className="inline-flex items-center h-12 px-8 text-sm font-normal text-[#161616] border border-[#161616]/30 hover:border-[#161616]/70 hover:bg-[#161616]/5 transition-all duration-150"
                 style={{ letterSpacing: '0.01em' }}
@@ -149,7 +149,6 @@ export function OTCLandingPage({ hasNotice = false }: { hasNotice?: boolean }) {
                 Join Eezzy
               </button>
             </div>
-            <AccessRequestModal open={accessOpen} onClose={() => setAccessOpen(false)} />
             <StartTradingModal open={tradeOpen} onClose={() => setTradeOpen(false)} />
 
           </div>

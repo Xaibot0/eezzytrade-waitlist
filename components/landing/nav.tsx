@@ -4,6 +4,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
+import { JoinEezzyButton } from './join-eezzy-provider'
 
 export function LandingNav() {
   const [scrolled, setScrolled] = useState(false)
@@ -39,18 +40,12 @@ export function LandingNav() {
 
           {/* Desktop nav */}
           <div className="hidden sm:flex items-center gap-3">
-            <Link
-              href="/sign-in"
-              className="text-sm text-muted-foreground hover:text-foreground transition-colors px-4 py-2"
-            >
+            <JoinEezzyButton className="text-sm text-muted-foreground hover:text-foreground transition-colors px-4 py-2">
               Sign in
-            </Link>
-            <Link
-              href="/sign-up"
-              className="text-sm font-medium bg-[#F5A623] text-[#080808] px-4 py-2 rounded-md hover:bg-[#d9921e] transition-colors"
-            >
-              Get started
-            </Link>
+            </JoinEezzyButton>
+            <JoinEezzyButton className="text-sm font-medium bg-[#F5A623] text-[#080808] px-4 py-2 rounded-md hover:bg-[#d9921e] transition-colors">
+              Join Eezzy
+            </JoinEezzyButton>
           </div>
 
           {/* Mobile hamburger */}
@@ -78,20 +73,12 @@ export function LandingNav() {
               className="sm:hidden overflow-hidden border-t border-border"
             >
               <div className="px-6 py-4 flex flex-col gap-3">
-                <Link
-                  href="/sign-in"
-                  onClick={() => setMobileOpen(false)}
-                  className="text-sm text-muted-foreground hover:text-foreground transition-colors py-2.5 border-b border-border"
-                >
+                <JoinEezzyButton className="text-left text-sm text-muted-foreground hover:text-foreground transition-colors py-2.5 border-b border-border">
                   Sign in
-                </Link>
-                <Link
-                  href="/sign-up"
-                  onClick={() => setMobileOpen(false)}
-                  className="text-sm font-medium bg-[#F5A623] text-[#080808] px-4 py-3 rounded-md hover:bg-[#d9921e] transition-colors text-center"
-                >
-                  Get started
-                </Link>
+                </JoinEezzyButton>
+                <JoinEezzyButton className="text-sm font-medium bg-[#F5A623] text-[#080808] px-4 py-3 rounded-md hover:bg-[#d9921e] transition-colors text-center">
+                  Join Eezzy
+                </JoinEezzyButton>
               </div>
             </motion.div>
           )}

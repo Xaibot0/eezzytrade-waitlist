@@ -1,7 +1,7 @@
 'use client'
 
-import Link from 'next/link'
 import { useEffect, useRef } from 'react'
+import { JoinEezzyButton } from './join-eezzy-provider'
 
 export function LandingHero() {
   const ref = useRef<HTMLDivElement>(null)
@@ -51,18 +51,12 @@ export function LandingHero() {
         </p>
 
         <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
-          <Link
-            href="/sign-up"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#F5A623] text-[#080808] font-semibold px-8 py-3.5 rounded-md hover:bg-[#d9921e] transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]"
-          >
-            Start trading
-          </Link>
-          <Link
-            href="/sign-in"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 border border-border text-foreground px-8 py-3.5 rounded-md hover:border-border hover:bg-card transition-all duration-200"
-          >
+          <JoinEezzyButton className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#F5A623] text-[#080808] font-semibold px-8 py-3.5 rounded-md hover:bg-[#d9921e] transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]">
+            Join Eezzy
+          </JoinEezzyButton>
+          <JoinEezzyButton className="w-full sm:w-auto inline-flex items-center justify-center gap-2 border border-border text-foreground px-8 py-3.5 rounded-md hover:border-border hover:bg-card transition-all duration-200">
             Sign in
-          </Link>
+          </JoinEezzyButton>
         </div>
 
         {/* Stats row */}

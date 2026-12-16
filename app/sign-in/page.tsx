@@ -1,12 +1,15 @@
 import { getSession } from '@/lib/utils-auth'
 import { redirect } from 'next/navigation'
 import { AuthForm } from '@/components/auth-form'
+import { AccessIdGate } from '@/components/access-id-gate'
+import { hasVerifiedAccessId } from '@/lib/access-id'
 import Image from 'next/image'
 import Link from 'next/link'
 
 export default async function SignInPage() {
   const session = await getSession()
   if (session?.user) redirect('/dashboard')
+  const verified = await hasVerifiedAccessId()
 
   return (
     <div className="h-screen bg-background flex overflow-hidden">
@@ -80,13 +83,24 @@ export default async function SignInPage() {
             <h1 className="text-2xl font-bold text-foreground">Welcome back</h1>
             <p className="text-muted-foreground text-sm mt-1">Sign in to your account</p>
           </div>
-          <AuthForm mode="sign-in" />
-          <p className="text-center text-sm text-muted-foreground">
-            Don&apos;t have an account?{' '}
-            <Link href="/sign-up" className="text-[#F5A623] hover:text-[#f5a623cc] transition-colors">
-              Create one
-            </Link>
-          </p>
+          {verified ? (
+            <>
+              <AuthForm mode="sign-in" />
+              <p className="text-center text-sm text-muted-foreground">
+                Don&apos;t have an account?{' '}
+                <Link href="/sign-up" className="text-[#F5A623] hover:text-[#f5a623cc] transition-colors">
+                  Create one
+                </Link>
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                Enter your Access ID to unlock sign in. You received it in your Join Eezzy confirmation email.
+              </p>
+              <AccessIdGate />
+            </>
+          )}
         </div>
       </div>
     </div>
